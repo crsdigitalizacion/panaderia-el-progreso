@@ -25,6 +25,18 @@
       texto: "Hojaldre trenzado con nueces, pasas y glaseado.",
       alt: "Trenza de Navidad de hojaldre con nueces, pasas y glaseado",
     },
+    {
+      img: "panettone",
+      nombre: "Panettone de chocolate",
+      texto: "Panettone de chocolate, listo para regalar.",
+      alt: "Panettone de chocolate envuelto con lazo rojo",
+    },
+    {
+      img: "turrones",
+      nombre: "Turrones",
+      texto: "Con pistacho o con nueces, cortados en barritas.",
+      alt: "Barras de turrón cubiertas de pistacho y de nueces",
+    },
   ];
 
   var CSS =
@@ -35,7 +47,7 @@
     ".en-p{font-family:'Manrope Variable',system-ui,sans-serif;font-size:16px;line-height:1.6;color:#6b5546;max-width:34rem;margin:0}" +
     ".en-g{display:grid;gap:20px;margin-top:40px;grid-template-columns:1fr}" +
     "@media (min-width:640px){.en-g{grid-template-columns:repeat(2,1fr)}}" +
-    "@media (min-width:1024px){.en-g{grid-template-columns:repeat(3,1fr);gap:28px}.en-sec{padding:104px 48px 112px}}" +
+    "@media (min-width:1024px){.en-g{display:flex;flex-wrap:wrap;justify-content:center;gap:28px}.en-g>.en-c{width:calc((100% - 56px)/3)}.en-sec{padding:104px 48px 112px}}" +
     ".en-c{background:#fff9f0;border-radius:20px;overflow:hidden;box-shadow:0 18px 40px -28px rgba(41,27,20,.45);display:flex;flex-direction:column}" +
     ".en-c img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#e8d9c2}" +
     ".en-b{padding:20px 22px 24px}" +
@@ -61,7 +73,7 @@
     }).join("");
     s.innerHTML =
       '<div class="en-in"><span class="en-k">Especial Navidad</span><h2 class="en-h">Dulces de Navidad</h2>' +
-      '<p class="en-p">Hechos en nuestro obrador para estas fiestas. Pregunta en tienda por la disponibilidad de cada día.</p>' +
+      '<p class="en-p">Nuestros dulces para estas fiestas. Pregunta en tienda por la disponibilidad de cada día.</p>' +
       '<div class="en-g">' + tarjetas + "</div>" +
       '<div class="en-f">' +
       (enInicio ? '<a class="en-btn" href="/productos/#navidad">Ver productos <span aria-hidden="true">→</span></a>' : "") +
