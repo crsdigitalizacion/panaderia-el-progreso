@@ -7,7 +7,6 @@
   var FIN = new Date(2027, 0, 2, 0, 0, 0); // 2 de enero de 2027, hora local
   if (new Date() >= FIN) return;
   var CLAVE = "aviso-navidad-2026-cerrado";
-  try { if (sessionStorage.getItem(CLAVE)) return; } catch (e) {}
 
   function montar() {
     if (document.getElementById("aviso-navidad")) return;
@@ -39,22 +38,14 @@
       '<button type="button" aria-label="Cerrar aviso">×</button>';
     d.querySelector("button").addEventListener("click", function () {
       d.classList.remove("on");
-      try { sessionStorage.setItem(CLAVE, "1"); } catch (e) {}
       setTimeout(function () { d.remove(); }, 500);
     });
     document.body.appendChild(d);
-    // en móvil la portada tiene el botón principal abajo: el aviso aparece al bajar un poco
-    function mostrar() { d.classList.add("on"); }
-    if (window.innerWidth >= 768 || window.scrollY > window.innerHeight * 0.7) setTimeout(mostrar, 1200);
-    else {
-      var onScroll = function () {
-        if (window.scrollY > window.innerHeight * 0.7) { window.removeEventListener("scroll", onScroll); mostrar(); }
-      };
-      window.addEventListener("scroll", onScroll, { passive: true });
-    }
+    // sale nada más entrar y en cada recarga
+    requestAnimationFrame(function () { setTimeout(function () { d.classList.add("on"); }, 400); });
   }
 
-  // después de que la página termine de cargar, para no interferir con su arranque
-  if (document.readyState === "complete") setTimeout(montar, 300);
-  else window.addEventListener("load", function () { setTimeout(montar, 300); });
+  // en cuanto el contenido de la página está listo (sin esperar a fotos y vídeos)
+  if (document.readyState !== "loading") montar();
+  else document.addEventListener("DOMContentLoaded", montar);
 })();
