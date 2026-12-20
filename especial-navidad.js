@@ -1,9 +1,11 @@
 /*
  * Bloque «Especial Navidad» (Panadería El Progreso).
  * Se añade en Productos (antes del catálogo) y en el inicio (después de los productos destacados).
- * Para quitarlo: borrar este archivo, su <script> en las páginas y la carpeta images/navidad.
+ * Desde el 7 de enero de 2027 (después de Reyes) el bloque deja de salir; sus productos pasan
+ * a la pestaña «Navidad» del catálogo (eso lo hace productos-nuevos.js).
  */
 (function () {
+  var TRAS_REYES = new Date(2027, 0, 7, 0, 0, 0);
   var PRODUCTOS = [
     {
       img: "racimo",
@@ -38,6 +40,14 @@
       alt: "Barras de turrón cubiertas de pistacho y de nueces",
     },
   ];
+  window.EP_NAVIDAD = PRODUCTOS;
+  if (new Date() >= TRAS_REYES) return;
+
+  var VIDEOS = [
+    { v: "turrones", t: "Turrones" },
+    { v: "canutillos", t: "Canutillos de chocolate" },
+    { v: "tejas", t: "Tejas de almendra" },
+  ];
 
   var CSS =
     ".en-sec{scroll-margin-top:96px;background:#f2e6d3;color:#2b1d15;padding:72px 24px 80px}" +
@@ -53,6 +63,12 @@
     ".en-b{padding:20px 22px 24px}" +
     ".en-n{font-family:'Cormorant Garamond Variable',Georgia,serif;font-weight:500;font-size:26px;line-height:1.1;margin:0 0 8px}" +
     ".en-t{font-family:'Manrope Variable',system-ui,sans-serif;font-size:15px;line-height:1.55;color:#6b5546;margin:0}" +
+    ".en-v{display:flex;gap:16px;margin-top:36px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-left:-24px;margin-right:-24px;padding:0 24px}" +
+    ".en-v::-webkit-scrollbar{display:none}" +
+    ".en-vf{position:relative;flex:0 0 72%;margin:0;scroll-snap-align:start;border-radius:20px;overflow:hidden;background:#291b14;box-shadow:0 18px 40px -28px rgba(41,27,20,.45)}" +
+    ".en-vf video{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}" +
+    ".en-vf figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 16px;background:linear-gradient(0deg,rgba(23,14,9,.8),transparent);color:#fff9f0;font-family:'Cormorant Garamond Variable',Georgia,serif;font-size:22px;line-height:1.1}" +
+    "@media (min-width:640px){.en-vf{flex-basis:calc((100% - 32px)/3)}.en-v{overflow:visible;margin:36px 0 0;padding:0}}" +
     ".en-f{margin-top:32px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;font-family:'Manrope Variable',system-ui,sans-serif;font-size:15px;color:#6b5546}" +
     ".en-btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px;border-radius:999px;background:#291b14;color:#fff9f0;text-decoration:none;font-family:'Manrope Variable',system-ui,sans-serif;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase}" +
     ".en-btn:hover{background:#825438}" +
@@ -74,6 +90,10 @@
     s.innerHTML =
       '<div class="en-in"><span class="en-k">Especial Navidad</span><h2 class="en-h">Dulces de Navidad</h2>' +
       '<p class="en-p">Nuestros dulces para estas fiestas. Pregunta en tienda por la disponibilidad de cada día.</p>' +
+      '<div class="en-v">' + VIDEOS.map(function (x) {
+        return '<figure class="en-vf"><video muted loop playsinline preload="none" poster="/video/navidad/' + x.v + '.jpg" aria-label="Vídeo: ' + x.t +
+          '"><source src="/video/navidad/' + x.v + '.mp4" type="video/mp4"></video><figcaption>' + x.t + "</figcaption></figure>";
+      }).join("") + "</div>" +
       '<div class="en-g">' + tarjetas + "</div>" +
       '<div class="en-f">' +
       (enInicio ? '<a class="en-btn" href="/productos/#navidad">Ver productos <span aria-hidden="true">→</span></a>' : "") +
@@ -92,12 +112,28 @@
     st.textContent = CSS;
     document.head.appendChild(st);
     ref.parentNode.insertBefore(seccion(enInicio), ref);
+    activarVideos();
     // las animaciones con scroll recalculan sus posiciones al cambiar el tamaño
     window.dispatchEvent(new Event("resize"));
     if (location.hash === "#navidad") {
       var n = document.getElementById("navidad");
       setTimeout(function () { n.scrollIntoView({ block: "start" }); }, 150);
     }
+  }
+
+  // los vídeos solo se cargan y reproducen cuando se ven en pantalla
+  function activarVideos() {
+    var vids = document.querySelectorAll("#navidad video");
+    var quieto = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (quieto || !("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        else v.pause();
+      });
+    }, { threshold: 0.35 });
+    for (var i = 0; i < vids.length; i++) io.observe(vids[i]);
   }
 
   if (document.readyState === "complete") setTimeout(montar, 50);

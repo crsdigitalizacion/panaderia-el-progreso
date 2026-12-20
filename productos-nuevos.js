@@ -93,8 +93,8 @@
     }
     var q = function (k) { return dialogo.querySelector('[data-f="' + k + '"]'); };
     var im = q("img");
-    im.src = IMG + p.id + ".webp";
-    im.srcset = IMG + p.id + "-720.webp 720w, " + IMG + p.id + ".webp 1200w";
+    im.src = p.grande || IMG + p.id + ".webp";
+    im.srcset = p.grande ? "" : IMG + p.id + "-720.webp 720w, " + IMG + p.id + ".webp 1200w";
     im.alt = p.alt;
     q("cat").textContent = p.cat;
     q("nombre").textContent = p.nombre;
@@ -108,7 +108,7 @@
     li.setAttribute("data-nuevo", p.id);
     li.innerHTML =
       '<button type="button" aria-label="Ver detalles de ' + p.nombre + '" class="group relative block w-full rounded-[14px] bg-white text-left shadow-[0_1px_0_rgba(41,27,20,0.06),0_18px_40px_-30px_rgba(41,27,20,0.5)] transition-[transform,box-shadow] duration-300 ease-out hover:shadow-[0_30px_60px_-28px_rgba(41,27,20,0.55)]">' +
-      '<span class="block overflow-hidden rounded-t-[14px] bg-crema"><img src="' + IMG + p.id + '-720.webp" alt="' + p.alt + '" loading="lazy" decoding="async" width="720" height="720" class="aspect-square w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.08]"></span>' +
+      '<span class="block overflow-hidden rounded-t-[14px] bg-crema"><img src="' + (p.peque || IMG + p.id + "-720.webp") + '" alt="' + p.alt + '"' + (p.pos ? ' style="object-position:' + p.pos + '"' : "") + ' loading="lazy" decoding="async" width="720" height="720" class="aspect-square w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.08]"></span>' +
       '<span class="flex items-end justify-between gap-2 px-3 pb-3 pt-3 md:px-3.5"><span class="min-w-0"><span class="line-clamp-2 block min-h-[2.5em] font-serif text-[1.05rem] leading-tight text-tinta md:min-h-0 md:truncate md:text-[1.08rem]">' + p.nombre + "</span>" +
       '<span class="mt-0.5 block text-[0.8rem] text-tinta-suave">' + (p.cat === "Berlinas" ? "Berlinas · donuts" : p.cat) + "</span></span>" +
       '<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-tinta/15 text-tinta-suave transition-all duration-300 group-hover:border-tostado group-hover:bg-tostado group-hover:text-marfil"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-3 w-3"><path d="M2 8h11M9 4l4 4-4 4"></path></svg></span></span></button>';
@@ -116,16 +116,58 @@
     return li;
   }
 
+  // ---------- pestaña «Navidad» (desde el 7 de enero de 2027, cuando deja de salir el bloque de arriba) ----------
+  var TRAS_REYES = new Date(2027, 0, 7, 0, 0, 0);
+  var modoNavidad = false, pestana = null, clasesSel = "", clasesNo = "", reactSel = null;
+  function productosNavidad() {
+    return (window.EP_NAVIDAD || []).map(function (x) {
+      return { id: "nav-" + x.img, nombre: x.nombre, cat: "Navidad", texto: x.texto, alt: x.alt, pos: x.pos,
+        peque: "/images/navidad/" + x.img + "-600.webp", grande: "/images/navidad/" + x.img + ".webp" };
+    });
+  }
+  function ponerPestana(lista) {
+    if (pestana || new Date() < TRAS_REYES || !window.EP_NAVIDAD) return;
+    var tabs = document.querySelectorAll('#productos [role="tab"]');
+    var sel = document.querySelector('#productos [role="tab"][aria-selected="true"]');
+    var no = document.querySelector('#productos [role="tab"][aria-selected="false"]');
+    if (!sel || !no) return;
+    clasesSel = sel.className; clasesNo = no.className;
+    pestana = no.cloneNode(false);
+    pestana.textContent = "Navidad";
+    pestana.setAttribute("data-navidad", "");
+    tabs[tabs.length - 1].parentNode.appendChild(pestana);
+    pestana.addEventListener("click", function () {
+      if (modoNavidad) return;
+      modoNavidad = true;
+      reactSel = document.querySelector('#productos [role="tab"][aria-selected="true"]:not([data-navidad])');
+      if (reactSel) { reactSel.className = clasesNo; reactSel.setAttribute("aria-selected", "false"); }
+      pestana.className = clasesSel; pestana.setAttribute("aria-selected", "true");
+      lista.classList.add("pn-navidad");
+      actualizar();
+    });
+    // al pulsar otra pestaña se vuelve al catálogo normal
+    pestana.parentNode.addEventListener("click", function (e) {
+      var t = e.target.closest('[role="tab"]');
+      if (!t || t === pestana || !modoNavidad) return;
+      modoNavidad = false;
+      if (reactSel) { reactSel.className = clasesSel; reactSel.setAttribute("aria-selected", "true"); }
+      pestana.className = clasesNo; pestana.setAttribute("aria-selected", "false");
+      lista.classList.remove("pn-navidad");
+      actualizar();
+    }, true);
+  }
+
   var tarjetas = null;
   function colocarTarjetas() {
     var lista = document.querySelector("#productos ul");
     if (!lista) return;
-    if (!tarjetas) tarjetas = NUEVOS.map(function (p) { return { p: p, li: crearTarjeta(p) }; });
-    var activa = document.querySelector('#productos [role="tab"][aria-selected="true"]');
-    var filtro = activa ? activa.textContent.trim() : "Todos";
+    ponerPestana(lista);
+    if (!tarjetas) tarjetas = NUEVOS.concat(pestana ? productosNavidad() : []).map(function (p) { return { p: p, li: crearTarjeta(p) }; });
+    var activa = document.querySelector('#productos [role="tab"][aria-selected="true"]:not([data-navidad])');
+    var filtro = modoNavidad ? "Navidad" : activa ? activa.textContent.trim() : "Todos";
     var propias = [].filter.call(lista.children, function (li) { return !li.hasAttribute("data-nuevo"); });
     tarjetas.forEach(function (t) {
-      var ver = filtro === "Todos" || filtro === t.p.cat;
+      var ver = t.p.cat === "Navidad" ? filtro === "Navidad" : filtro === "Todos" || filtro === t.p.cat;
       if (!ver) { if (t.li.parentNode) t.li.remove(); return; }
       var ancla = null;
       if (t.p.tras) {
@@ -152,7 +194,8 @@
   }
 
   var st = document.createElement("style");
-  st.textContent = ".pn-card{animation:pnIn .6s cubic-bezier(.22,1,.36,1) both}@keyframes pnIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}";
+  st.textContent = ".pn-card{animation:pnIn .6s cubic-bezier(.22,1,.36,1) both}@keyframes pnIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}" +
+    "ul.pn-navidad>li:not([data-nuevo]){display:none!important}";
   document.head.appendChild(st);
 
   function iniciar() {
